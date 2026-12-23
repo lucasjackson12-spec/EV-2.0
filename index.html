@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E.V. 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#030a0b;color:#d8fff0;
+ font-family:Arial,sans-serif;min-height:100vh;
+ background-image:radial-gradient(ellipse at center,#09251c 0%,#030a0b 65%);
+}
+header{
+ display:flex;justify-content:space-between;align-items:center;
+ padding:18px 25px;border-bottom:1px solid #00ff8344;
+ color:#00ff83;letter-spacing:3px;font-weight:bold;
+}
+#clock{font-size:14px;letter-spacing:1px;color:#a8cbbb}
+main{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:15px;padding:18px;max-width:1400px;margin:auto}
+.panel{
+ border:1px solid #00ff8355;background:#06120fbb;
+ padding:18px;border-radius:12px;box-shadow:0 0 18px #00ff8310;
+}
+h3{color:#00ff83;font-size:13px;letter-spacing:2px;margin-top:0}
+.status{display:flex;justify-content:space-between;margin:18px 0;font-size:13px;color:#a9c7ba}
+.green{color:#00ff83}
+.core-area{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:390px}
+.core{
+ width:190px;height:190px;border:2px solid #00ff83;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 25px #00ff8377,inset 0 0 25px #00ff8333;
+ animation:pulse 2s infinite;position:relative;
+}
+.core:before,.core:after{
+ content:"";position:absolute;border:1px solid #00ff83;border-radius:50%;
+}
+.core:before{inset:13px;border-style:dashed;animation:spin 12s linear infinite}
+.core:after{inset:28px;opacity:.5}
+.core span{font-size:27px;color:#00ff83;letter-spacing:3px}
+@keyframes pulse{50%{box-shadow:0 0 45px #00ff83,inset 0 0 35px #00ff8355}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.subtitle{color:#6caa8c;letter-spacing:3px;font-size:11px;margin-top:25px}
+#log{height:270px;overflow:auto;font-size:13px;line-height:1.7;color:#a9c7ba}
+.message{margin-bottom:12px}
+.message b{color:#00ff83}
+.command{grid-column:1/-1;display:flex;gap:10px}
+input{
+ flex:1;min-width:0;background:#020907;border:1px solid #00ff8377;
+ color:white;padding:16px;border-radius:8px;font-size:15px;outline:none;
+}
+button{
+ background:#00ff83;color:#00170c;border:0;border-radius:8px;
+ padding:14px 18px;font-weight:bold;cursor:pointer;
+}
+button.secondary{background:#10251c;color:#00ff83;border:1px solid #00ff8355}
+footer{text-align:center;color:#426d59;font-size:11px;padding:18px}
+@media(max-width:750px){
+ main{grid-template-columns:1fr}
+ .core-area{min-height:280px}
+ .command{grid-column:1}
+}
+</style>
+</head>
+<body>
+<header>
+ <div>◈ E.V. 2.0</div>
+ <div id="clock">SYSTEM STARTING...</div>
+</header>
+
+<main>
+ <section class="panel">
+  <h3>SYSTEM STATUS</h3>
+  <div class="status"><span>AI CORE</span><b class="green">ONLINE*</b></div>
+  <div class="status"><span>INTERFACE</span><b class="green">ACTIVE</b></div>
+  <div class="status"><span>VOICE MODULE</span><b class="green" id="voiceStatus">READY</b></div>
+  <div class="status"><span>CONNECTION</span><b class="green">BROWSER</b></div>
+  <hr style="border-color:#00ff8322">
+  <h3>DIAGNOSTICS</h3>
+  <div class="status"><span>DISPLAY</span><span>OPERATIONAL</span></div>
+  <div class="status"><span>LOCAL TIME</span><span id="timeStatus">--:--</span></div>
+  <div class="status"><span>SECURITY</span><span class="green">STANDBY</span></div>
+ </section>
+
+ <section class="panel core-area">
+  <div class="core"><span>E.V.</span></div>
+  <div class="subtitle">PERSONAL ASSISTANT</div>
+  <p class="green" id="state">AWAITING COMMAND</p>
+  <small style="color:#638c77">E.V. 2.0 // INTERFACE PROTOTYPE</small>
+ </section>
+
+ <section class="panel">
+  <h3>EVENT LOG</h3>
+  <div id="log">
+   <div class="message"><b>E.V.:</b> Interface initialised.</div>
+   <div class="message"><b>E.V.:</b> Awaiting your command.</div>
+  </div>
+ </section>
+
+ <section class="panel command">
+  <input id="command" placeholder="Enter a command..." autocomplete="off">
+  <button onclick="send()">SEND</button>
+  <button class="secondary" onclick="listen()">MIC</button>
+ </section>
+</main>
+<footer>E.V. 2.0 // EARLY BUILD // SOME FEATURES ARE SIMULATED</footer>
+
+<script>
+const log=document.getElementById("log");
+const input=document.getElementById("command");
+const state=document.getElementById("state");
+
+function updateClock(){
+ const now=new Date();
+ document.getElementById("clock").textContent=now.toLocaleDateString()+"  //  "+now.toLocaleTimeString();
+ document.getElementById("timeStatus").textContent=now.toLocaleTimeString();
+}
+setInterval(updateClock,1000);updateClock();
+
+function addMessage(who,text){
+ const item=document.createElement("div");
+ item.className="message";
+ const label=document.createElement("b");
+ label.textContent=who+": ";
+ item.appendChild(label);
+ item.appendChild(document.createTextNode(text));
+ log.appendChild(item);
+ log.scrollTop=log.scrollHeight;
+}
+
+function reply(text){
+ addMessage("E.V.",text);
+ state.textContent="RESPONSE READY";
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  const speech=new SpeechSynthesisUtterance(text);
+  speech.rate=1;
+  speechSynthesis.speak(speech);
+ }
+}
+
+function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ addMessage("YOU",text);
+ input.value="";
+ state.textContent="PROCESSING";
+ const q=text.toLowerCase();
+
+ if(q.includes("hello")||q.includes("hi")){
+  reply("Hello. E.V. 2.0 is ready.");
+ }else if(q.includes("time")){
+  reply("The current time is "+new Date().toLocaleTimeString());
+ }else if(q.includes("date")){
+  reply("Today is "+new Date().toLocaleDateString());
+ }else if(q.includes("who are you")){
+  reply("I am E.V. 2.0, your personal assistant interface.");
+ }else if(q.includes("status")){
+  reply("Interface is operational. Advanced AI connection is not installed yet.");
+ }else if(q.includes("help")){
+  reply("Try asking for the time, date, system status, or say hello.");
+ }else{
+  reply("I received your command. My online AI brain has not been connected yet.");
+ }
+}
+input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+
+function listen(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  reply("Voice recognition is not supported in this browser. Please use the text command box.");
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang="en-GB";
+ recognition.onstart=()=>{
+  state.textContent="LISTENING...";
+  document.getElementById("voiceStatus").textContent="LISTENING";
+ };
+ recognition.onresult=e=>{
+  input.value=e.results[0][0].transcript;
+  send();
+ };
+ recognition.onerror=()=>{
+  state.textContent="VOICE UNAVAILABLE";
+  document.getElementById("voiceStatus").textContent="READY";
+ };
+ recognition.onend=()=>{
+  document.getElementById("voiceStatus").textContent="READY";
+ };
+ recognition.start();
+}
+</script>
+</body>
+</html>
