@@ -71,9 +71,8 @@ footer{text-align:center;color:#426d59;font-size:11px;padding:18px}
 
 <main>
  <section class="panel">
-  <h3>SYSTEM STATUS</h3>
-  <div class="status"><span>AI CORE</span><b class="green">ONLINE*</b></div>
-  <div class="status"><span>INTERFACE</span><b class="green">ACTIVE</b></div>
+  <h3>AI CORE</h3>
+  <div class="status"><span>AI CORE</span><b class="green" id="state">LOADING...</b></div>  <div class="status"><span>INTERFACE</span><b class="green">ACTIVE</b></div>
   <div class="status"><span>VOICE MODULE</span><b class="green" id="voiceStatus">READY</b></div>
   <div class="status"><span>CONNECTION</span><b class="green">BROWSER</b></div>
   <hr style="border-color:#00ff8322">
@@ -159,7 +158,7 @@ function send(){
  }else if(q.includes("status")){
   reply("Interface is operational. Advanced AI connection is not installed yet.");
  }else if(q.includes("help")){
-  reply("Try asking for the time, date, system status, or say hello.");
+  reply("Try asking for the time, date, const originalSend = window.send;, or say hello.");
  }else{
   reply("I received your command. My online AI brain has not been connected yet.");
  }
@@ -192,5 +191,71 @@ function listen(){
  recognition.start();
 }
 </script>
+ <script type="module">
+import { CreateMLCEngine } from "https://esm.run/@mlc-ai/web-llm";
+
+const MODEL = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+let engine = null;
+
+let history = [{
+  role: "system",
+  content: "You are Nova, the AI brain of E.V. 2.0. You are helpful, intelligent and concise."
+}];
+
+const originalSend = window.send;
+
+window.send = async function () {
+  const input = document.getElementById("command");
+  const state = document.getElementById("state");
+  const text = input.value.trim();
+
+  if (!text || !engine) {
+    if (!engine) state.textContent = "NOVA IS LOADING...";
+    return;
+  }
+
+  window.addMessage("YOU", text);
+  input.value = "";
+  state.textContent = "NOVA THINKING...";
+
+  history.push({ role: "user", content: text });
+
+  try {
+    const result = await engine.chat.completions.create({
+      messages: history,
+      temperature: 0.7,
+      max_tokens: 250
+    });
+
+    const answer = result.choices[0].message.content;
+    history.push({ role: "assistant", content: answer });
+    window.reply(answer);
+    state.textContent = "AI CORE ONLINE";
+  } catch (error) {
+    console.error(error);
+    state.textContent = "AI ERROR";
+  }
+};
+
+async function startNova() {
+  const state = document.getElementById("state");
+
+  try {
+    state.textContent = "LOADING NOVA...";
+    engine = await CreateMLCEngine(MODEL, {
+      initProgressCallback: (progress) => {
+        state.textContent = progress.text;
+      }
+    });
+    state.textContent = "NOVA ONLINE";
+  } catch (error) {
+    console.error(error);
+    state.textContent = "NOVA FAILED TO LOAD";
+  }
+}
+
+startNova();
+</script>
 </body>
 </html>
+
